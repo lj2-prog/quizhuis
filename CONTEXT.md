@@ -1,6 +1,6 @@
 # QuizHuis
 
-A Kahoot-style interactive quiz platform that runs entirely client-side. A single human player competes against optional simulated opponents, playing through a fixed sequence of questions with time-based scoring.
+A Kahoot-style interactive quiz platform. Supports two modes: a single human player competing against simulated opponents (single-player mode), and a classroom mode where each student plays independently on their own device.
 
 ## Language
 
@@ -9,6 +9,14 @@ A Kahoot-style interactive quiz platform that runs entirely client-side. A singl
 **Quiz**:
 A fixed sequence of questions designed to be played start-to-finish in one session.
 _Avoid_: Game, template, question bank
+
+**Session**:
+One student's in-progress attempt at a Quiz. Persisted to localStorage on the device. Tracks the current question index, answers given so far, and the student's name.
+_Avoid_: Attempt, game session, run
+
+**Result**:
+The cloud-persisted record of a completed Session. Contains student name, quiz reference, total score, and a per-question breakdown (answer given, correctness, score earned).
+_Avoid_: Score, submission, report
 
 **Question**:
 A single challenge within a quiz. Has a type, prompt, time limit, and base points.
@@ -61,6 +69,10 @@ _Avoid_: Admin, controller
 The view without host controls. Shows only the quiz content and answer UI. Accessed via `?mode=player`.
 _Avoid_: Spectator, presentation
 
+**Classroom Mode**:
+The mode where each student plays independently on their own device. Students enter their name before starting and their Result is submitted to the cloud on completion. Activated via a teacher-shared URL with the quiz pre-selected (e.g. `?quiz=<id>`). No Simulated Players in this mode.
+_Avoid_: Multiplayer, school mode, online mode
+
 **Lobby**:
 The initial phase where the quiz is loaded, player preset is selected, and the session starts.
 
@@ -80,6 +92,9 @@ _Avoid_: Scoreboard, rankings
 - Each **Item** has exactly one correct **Target** (the correct pair)
 - A **Player** submits at most one answer per **Question**
 - A **Player Preset** produces a set of **Simulated Players** with randomized behavior
+- A **Session** belongs to one **Player** and one **Quiz**; persisted in localStorage
+- A **Session** produces at most one **Result** (on completion)
+- A **Result** contains one entry per **Question** in the **Quiz**
 
 ## Example dialogue
 
@@ -93,10 +108,12 @@ _Avoid_: Scoreboard, rankings
 
 - "state" was ambiguous between **Phase** (domain concept: where are we in the game?) and React/Zustand state (technical concept). Resolved: use **Phase** for the domain concept.
 - "host" could imply a separate person managing the session. Resolved: **Host Mode** is a view mode on the same device, not a separate role. There is only one human player.
+- "session" could mean both an in-progress attempt (domain) and a browser/HTTP session (technical). Resolved: **Session** is strictly the domain concept — one student's in-progress quiz attempt.
 
 ## Conventions
 
 - **Code language**: English (types, interfaces, variable names, documentation)
 - **UI language**: Dutch (labels, prompts, feedback messages)
 - **Scoring floor**: Always 0 — no negative points
-- **Data source**: Static JSON in `public/quizzes/`. Loaded via `fetch()` — pattern is deliberately API-ready but no backend is planned.
+- **Data source**: Static JSON in `public/quizzes/`. Loaded via `fetch()`. Quiz data remains static; a backend (Supabase) is used only for **Result** persistence.
+- **Quiz selection via URL**: In **Classroom Mode**, teachers share a URL with the quiz pre-selected (e.g. `?quiz=<id>`). Students do not see the quiz picker.

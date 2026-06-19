@@ -1,6 +1,8 @@
 import { motion } from 'framer-motion';
 import { useQuizStore } from '../../features/quiz/quizStore';
 import type { PlayerPreset } from '../../features/player/types';
+import { usePlayerProfileStore } from '../../features/player/playerProfileStore';
+import { XpBar } from './XpBar';
 
 interface LobbyProps {
   onSelectPreset: (preset: PlayerPreset) => void;
@@ -16,6 +18,8 @@ export function Lobby({ onSelectPreset }: LobbyProps) {
   const quiz = useQuizStore((s) => s.quiz);
   const players = useQuizStore((s) => s.players);
   const startQuiz = useQuizStore((s) => s.startQuiz);
+  const profile = usePlayerProfileStore((s) => s);
+  const hasHydrated = usePlayerProfileStore((s) => s._hasHydrated);
 
   if (!quiz) {
     return (
@@ -36,6 +40,16 @@ export function Lobby({ onSelectPreset }: LobbyProps) {
         <h1 className="text-4xl font-black text-white md:text-5xl">{quiz.title}</h1>
         <p className="mt-2 text-white/60">{quiz.questions.length} vragen</p>
       </div>
+
+      {/* Player XP progress */}
+      {hasHydrated ? (
+        <div className="flex w-full max-w-md flex-col gap-1">
+          <XpBar totalXp={profile.totalXp} level={profile.level} />
+          <p className="text-center text-xs text-white/30">Voortgang opgeslagen in deze browser</p>
+        </div>
+      ) : (
+        <div className="h-10 w-full max-w-md animate-pulse rounded-xl bg-white/5" />
+      )}
 
       {/* Preset selection */}
       <div className="w-full max-w-md">
